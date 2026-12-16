@@ -5026,7 +5026,7 @@ Object.assign(ON_CHANGE, {
    conversas.js: a conversa no número da unidade, pela API oficial
    (Q49). Janela de 24 h em linguagem simples e modelos aprovados com o
    custo (Q50, R6.3). Só o responsável envia; supervisor, gerente e
-   diretoria leem, com termo de uso e registro só na auditoria (Q13, Q48).
+   diretoria leem direto, com registro só na auditoria (Q13, Q48).
    Promessa de contemplação é recusada. No protótipo nada sai de verdade.
    --------------------------------------------------------------------- */
 
@@ -5078,7 +5078,8 @@ function bubble(m) { return h`<div class="bub ${m.dir}${m.tpl ? ' tpl' : ''}"><p
 function thread(l) {
   const st = convState(), msgs = convMsgs(l), left = windowLeft(l), mine = isMine(l);
   if (!mine && !can('lerConversas')) return h`<div class="cv-lock state"><div class="art">${ic('conversas', 'lg')}</div><h2>Conversa de ${PERSON[l.ownerId].name}</h2><p>O seu cargo não lê conversas de outras pessoas. A diretoria muda isso em Equipe, Permissões.</p></div>`;
-  if (!mine && !st.readOk.has(l.id)) return h`<div class="cv-lock state"><div class="art">${ic('conversas', 'lg')}</div><h2>Conversa de ${PERSON[l.ownerId].name}</h2><p>Você pode ler as conversas de quem você acompanha. A leitura fica registrada na auditoria, não no histórico do cliente.</p><div class="row"><button type="button" class="btn btn-primary" data-act="cv-read" data-id="${l.id}">Ler a conversa</button></div></div>`;
+  /* quem acompanha lê direto; a leitura vai para a auditoria, uma vez por conversa, e não para o histórico do cliente */
+  if (!mine && !st.readOk.has(l.id)) { st.readOk.add(l.id); audit('Leu uma conversa', `Conversa da negociação ${l.id}, de ${PERSON[l.ownerId].name}.`); }
   let day = null;
   const body = msgs.map((m) => { const d = startOfDay(m.at), sep = d !== day; day = d; return h`${sep ? h`<div class="day"><span>${d === startOfDay(NOW) ? 'Hoje' : d === startOfDay(NOW) - DAY ? 'Ontem' : longDate(d)}</span></div>` : ''}${bubble(m)}`; });
   const perm = PERMS[S.user.role].modelosPagos, consent = l.qual && l.qual.consent;
@@ -5141,19 +5142,6 @@ Object.assign(ACT, {
   'cv-open': (el) => { convState().open = el.dataset.id; render(); const m = $('.cv-msgs'); if (m) m.scrollTop = m.scrollHeight; if (isMobile()) window.scrollTo(0, 0); },
   'cv-back': () => { convState().open = null; render(); },
   'cv-filter': (el) => { convState().filter = el.dataset.f; render(); },
-  'cv-read': (el) => {
-    const l = DB.byId.get(el.dataset.id);
-    openDialog({
-      title: 'Ler a conversa de outra pessoa', sub: `${PERSON[l.ownerId].name} atende este cliente.`,
-      body: h`<p>Você lê para acompanhar o atendimento. A leitura fica registrada na auditoria, com o seu nome, a data e a hora, e não aparece no histórico do cliente.</p><div class="field"><label class="switch-row"><span>Li e concordo com o termo de uso das conversas</span><input type="checkbox" name="ok" class="check"></label></div>`,
-      foot: h`<button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn btn-primary">Ler a conversa</button>`,
-      onSubmit: (fd, dlg) => {
-        if (!fd.get('ok')) { fieldError(dlg.querySelector('input[name="ok"]'), 'Marque o termo para continuar.'); return false; }
-        convState().readOk.add(l.id); audit('Leu uma conversa', `Conversa da negociação ${l.id}, de ${PERSON[l.ownerId].name}. Termo de uso aceito.`);
-        setTimeout(() => { render(); const m = $('.cv-msgs'); if (m) m.scrollTop = m.scrollHeight; }, 0); return true;
-      },
-    });
-  },
   'cv-tpl': (el) => {
     const l = DB.byId.get(el.dataset.id), t = TEMPLATES.find((x) => x.id === el.dataset.tpl), text = t.text(l), left = windowLeft(l);
     if (left) { convState().draft[l.id] = text; render(); const f = $('#cv-in'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } return; }
