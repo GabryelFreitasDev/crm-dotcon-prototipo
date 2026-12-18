@@ -814,7 +814,10 @@ function render() {
       <p class="pq-sec-lead">${esc(s.lead)}</p>
       ${s.questions.map(questionMarkup).join('')}
     </section>`).join('');
-  $('#arquivos').innerHTML = FILES_TO_SEND.map((f, i) => `<label class="pq-opt" for="arq-${i}">
+  /* sem arquivos para pedir, a pergunta dos arquivos sai da página */
+  const arquivos = $('#arquivos');
+  if (arquivos && !FILES_TO_SEND.length) arquivos.closest('fieldset').remove();
+  else if (arquivos) arquivos.innerHTML = FILES_TO_SEND.map((f, i) => `<label class="pq-opt" for="arq-${i}">
       <input type="checkbox" id="arq-${i}" data-file="${i}" ${state.files.includes(i) ? 'checked' : ''}>
       <span class="pq-opt-text"><span class="pq-opt-label">${esc(f)}</span></span>
     </label>`).join('');
