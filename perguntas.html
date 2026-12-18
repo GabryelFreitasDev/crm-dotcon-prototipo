@@ -416,18 +416,14 @@ a { color: var(--brand-ink); }
 (function () {
 'use strict';
 /* ---------------------------------------------------------------------
-   Perguntas para fechar o CRM: o questionário que o Gabryel manda para a
+   Dados do 1º questionário (perguntas.html): o que o Gabryel mandou para a
    diretoria da Dot.Con depois do retorno do protótipo v2b (16/12/2026).
    As perguntas vêm de docs/retorno-prototipo-v2b-2026-12-16.md e da
    estrutura da Planilha_DOT (sem nomes nem valores de clientes).
-   As respostas ficam só no aparelho (localStorage) até a pessoa enviar
-   pelo WhatsApp ou copiar o texto. Nada é mandado para servidor nenhum.
+   Respondido em 18/12/2026. O motor está em perguntas.js.
    --------------------------------------------------------------------- */
 
-const STORE_KEY = 'dotcon-perguntas-v1';
-const OTHER = '__outra';
-
-const PATH_DEFAULT = [
+const PATH_DEFAULT_1 = [
   { name: 'Novo lead', exit: false },
   { name: 'Contato feito', exit: false },
   { name: 'Em negociação', exit: false },
@@ -436,7 +432,7 @@ const PATH_DEFAULT = [
   { name: 'Desqualificado', exit: true },
 ];
 
-const SECTIONS = [
+const SECTIONS_1 = [
   {
     id: 'funil', title: 'Funil dos leads',
     lead: 'As etapas que você mandou no print do funil.',
@@ -696,11 +692,33 @@ const SECTIONS = [
   },
 ];
 
-const FILES_TO_SEND = [
+const FILES_TO_SEND_1 = [
   'As tabelas de venda que vocês usam (PDF)',
   'Um relatório semanal da Embracon (pode ser de uma semana antiga)',
   'A lista de vendedores com unidade, equipe e e-mail',
 ];
+
+const QUIZ = {
+  storeKey: 'dotcon-perguntas-v1',
+  title: 'Perguntas para fechar o CRM',
+  pathDefault: PATH_DEFAULT_1,
+  sections: SECTIONS_1,
+  filesToSend: FILES_TO_SEND_1,
+};
+
+/* ---------------------------------------------------------------------
+   Motor dos questionários para a diretoria da Dot.Con (perguntas.html e
+   perguntas-2.html). As perguntas de cada um ficam em perguntas-N.dados.js,
+   que define QUIZ e vem antes deste arquivo no build.
+   As respostas ficam só no aparelho (localStorage) até a pessoa enviar
+   pelo WhatsApp ou copiar o texto. Nada é mandado para servidor nenhum.
+   --------------------------------------------------------------------- */
+
+const STORE_KEY = QUIZ.storeKey;
+const OTHER = '__outra';
+const PATH_DEFAULT = QUIZ.pathDefault || [];
+const SECTIONS = QUIZ.sections;
+const FILES_TO_SEND = QUIZ.filesToSend || [];
 
 /* ---------- utilidades ---------- */
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -820,7 +838,7 @@ function answerText(q) {
   return picked.join('; ');
 }
 function message() {
-  const lines = ['*Perguntas para fechar o CRM: respostas*'];
+  const lines = [`*${QUIZ.title}: respostas*`];
   const who = (state.name || '').trim();
   lines.push(`${who ? `Respondido por ${who}, em` : 'Respondido em'} ${new Date().toLocaleDateString('pt-BR')}`);
   const missing = [];
